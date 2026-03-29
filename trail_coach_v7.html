@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Trail Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root{--bg:#0c1410;--surface:#131a15;--card:#1a231c;--border:#263029;--green:#52c97a;--green2:#2d6b45;--yellow:#e8c640;--orange:#e07238;--blue:#5b9fd8;--muted:#4a6450;--text:#cce4d4;--textdim:#6a8a72;--white:#eef4f0;--r:14px;--fd:'Bebas Neue',sans-serif;--fb:'DM Sans',sans-serif;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:88px;-webkit-font-smoothing:antialiased;}
+  .header{padding:16px 18px 12px;background:linear-gradient(180deg,#080e0a 0%,transparent 100%);position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+  .hrow{display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:var(--fd);font-size:24px;letter-spacing:3px;color:var(--green);line-height:1;}
+  .logo span{color:var(--white);}
+  .hright{display:flex;align-items:center;gap:8px;}
+  .rpill{background:#1a3d28;border:1px solid var(--green2);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;color:#80e8a8;display:flex;align-items:center;gap:5px;}
+  .pulse{width:6px;height:6px;border-radius:50%;background:#4cff80;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.4)}}
+  .settings-btn{width:32px;height:32px;border-radius:50%;background:#1a231c;border:1px solid var(--border);color:var(--textdim);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+  .settings-btn:hover{border-color:var(--green2);color:var(--green);}
+  .settings-btn.configured{border-color:var(--green2);color:var(--green);}
+  .drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;opacity:0;pointer-events:none;transition:opacity .25s;}
+  .drawer-overlay.open{opacity:1;pointer-events:all;}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(320px,90vw);background:var(--surface);border-left:1px solid var(--border);z-index:301;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);overflow-y:auto;}
+  .drawer-overlay.open .drawer{transform:translateX(0);}
+  .drawer-header{display:flex;align-items:center;justify-content:space-between;padding:20px 18px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;}
+  .drawer-title{font-family:var(--fd);font-size:20px;letter-spacing:2px;color:var(--white);}
+  .drawer-close{width:32px;height:32px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--textdim);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+  .drawer-close:hover{border-color:var(--muted);color:var(--white);}
+  .drawer-body{padding:18px;}
+  .drawer-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--textdim);margin-bottom:12px;}
+  .ai-status-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:16px;}
+  .ai-status-row.configured{background:linear-gradient(135deg,#162218,#0d160f);border-color:var(--green2);}
+  .ai-status-ico{font-size:20px;flex-shrink:0;}
+  .ai-status-txt{flex:1;}
+  .ai-status-ttl{font-size:12px;font-weight:600;}
+  .ai-status-ttl.off{color:#9090e0;}.ai-status-ttl.on{color:var(--green);}
+  .ai-status-sub{font-size:10px;color:var(--textdim);margin-top:2px;}
+  .plan-bar{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+  .plan-bar::-webkit-scrollbar{display:none;}
+  .plan-chip{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;background:var(--card);border:1px solid var(--border);color:var(--textdim);cursor:pointer;transition:all .2s;white-space:nowrap;}
+  .plan-chip.active{background:var(--green2);border-color:var(--green);color:var(--white);}
+  .plan-chip.add-plan{border-style:dashed;color:var(--green2);}
+  .cdrow{display:flex;align-items:center;gap:12px;margin-top:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;}
+  .cdico{font-size:24px;flex-shrink:0;}
+  .cdinfo{flex:1;min-width:0;}
+  .cdtop{display:flex;align-items:baseline;gap:6px;}
+  .cddays{font-family:var(--fd);font-size:32px;color:var(--green);line-height:1;}
+  .cdlbl{font-size:10px;color:var(--textdim);text-transform:uppercase;letter-spacing:1px;}
+  .cddate{font-size:10px;color:var(--muted);margin-top:1px;}
+  .cdedit{background:none;border:none;color:var(--green2);font-size:16px;cursor:pointer;flex-shrink:0;padding:4px;}
+  .cdbar{margin-top:6px;height:3px;background:var(--border);border-radius:3px;overflow:hidden;}
+  .cdfill{height:100%;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:3px;transition:width .6s;}
+  .motto{margin-top:10px;padding:10px 13px;background:linear-gradient(135deg,#162218,#0d160f);border:1px solid var(--green2);border-radius:var(--r);font-size:12px;color:#90c8a0;font-style:italic;line-height:1.5;position:relative;overflow:hidden;}
+  .motto::before{content:'"';font-family:var(--fd);font-size:70px;color:var(--green2);position:absolute;top:-8px;left:6px;opacity:.35;line-height:1;}
+  .motxt{position:relative;z-index:1;padding-left:10px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;width:100%;max-width:360px;max-height:85vh;overflow-y:auto;}
+  .modal-title{font-family:var(--fd);font-size:18px;letter-spacing:1px;color:var(--white);margin-bottom:16px;}
+  .modal label{display:block;font-size:11px;color:var(--textdim);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+  .modal input[type=date],.modal input[type=text],.modal input[type=password],.modal select{width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--white);font-family:var(--fb);font-size:14px;margin-bottom:14px;outline:none;color-scheme:dark;}
+  .modal select option{background:var(--card);color:var(--white);}
+  .modal input:focus,.modal select:focus{border-color:var(--green2);}
+  .modal-btns{display:flex;gap:8px;margin-top:4px;}
+  .mbtn{flex:1;padding:10px;border-radius:8px;font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;}
+  .mbtn-cancel{background:var(--card);color:var(--textdim);}
+  .mbtn-ok{background:var(--green);color:#0c1410;}
+  .mbtn-danger{background:#3d1212;color:#f08080;border:1px solid #5a1a1a;}
+  .import-zone{border:2px dashed var(--border);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:14px;}
+  .import-zone:hover,.import-zone.drag{border-color:var(--green2);}
+  .import-zone input{display:none;}
+  .import-ico{font-size:28px;margin-bottom:6px;}
+  .import-lbl{font-size:13px;color:var(--textdim);line-height:1.5;}
+  .import-lbl span{color:var(--green);font-weight:600;}
+  .import-err{font-size:12px;color:#f08080;margin-top:8px;display:none;}
+  .provider-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+  .provider-card{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;}
+  .provider-card:hover{border-color:var(--muted);}
+  .provider-card.selected{border-color:var(--green);background:#162218;}
+  .provider-card .pico{font-size:22px;margin-bottom:4px;}
+  .provider-card .pname{font-size:10px;font-weight:700;color:var(--textdim);text-transform:uppercase;letter-spacing:.5px;}
+  .provider-card.selected .pname{color:var(--green);}
+  .ai-hint{font-size:11px;color:var(--textdim);line-height:1.5;margin-bottom:14px;padding:8px 10px;background:var(--card);border-radius:8px;border:1px solid var(--border);}
+  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:8px 0 16px;z-index:100;}
+  .nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;font-family:var(--fb);font-size:9px;color:var(--muted);transition:color .2s;}
+  .nb.active{color:var(--green);}
+  .ni{font-size:18px;}
+  .sec{display:none;padding:14px 18px;}
+  .sec.active{display:block;}
+  .wknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .wkbtn{width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .wkbtn:disabled{opacity:.25;cursor:default;}
+  .wkctr{text-align:center;}
+  .wktitle{font-family:var(--fd);font-size:21px;letter-spacing:1px;}
+  .wkbadge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+  .wkstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+  .stc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;}
+  .stv{font-family:var(--fd);font-size:22px;color:var(--green);}
+  .stl{font-size:9px;color:var(--textdim);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+  .sess{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:9px;overflow:hidden;transition:border-color .2s;}
+  .sess.done{border-color:var(--green2);}
+  .sess.has-activity{border-color:#3d5a8a;}
+  .sess.done.has-activity{border-color:var(--green2);}
+  .sesshead{display:flex;align-items:center;gap:11px;padding:13px;cursor:pointer;}
+  .sessico{font-size:22px;flex-shrink:0;}
+  .sessinfo{flex:1;min-width:0;}
+  .sesslbl{font-weight:600;font-size:13px;color:var(--white);line-height:1.2;}
+  .sesssub{font-size:11px;color:var(--textdim);margin-top:2px;display:flex;align-items:center;gap:6px;}
+  .stag{display:inline-block;padding:1px 7px;border-radius:8px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .tag-ef{background:#1a3d25;color:#6ee89a;}.tag-route{background:#3d2a0a;color:#f0b060;}.tag-vttrail{background:#2a1a3d;color:#c090f0;}.tag-long{background:#0a1a3d;color:#70b0f0;}.tag-repos{background:#1e2420;color:#607868;}
+  .sesscheck{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent;transition:all .2s;flex-shrink:0;}
+  .sess.done .sesscheck{background:var(--green);border-color:var(--green);color:#0c1410;}
+  .sessdet{max-height:0;overflow:hidden;transition:max-height .32s ease,padding .32s ease;padding:0 13px;}
+  .sessdet.open{max-height:600px;padding:0 13px 13px;}
+  .dettitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--textdim);margin-bottom:4px;}
+  .detblock{background:#111a13;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6;}
+  .dstep{display:flex;gap:8px;margin-bottom:3px;}
+  .dstep:last-child{margin-bottom:0;}
+  .stepn{font-weight:700;color:var(--green);flex-shrink:0;min-width:20px;}
+  .recupbanner{background:linear-gradient(135deg,#182214,#0f1a0d);border:1px dashed var(--green2);border-radius:var(--r);padding:11px 13px;text-align:center;color:#78b878;font-size:12px;margin-bottom:11px;line-height:1.5;}
+  .sectitle{font-family:var(--fd);font-size:20px;letter-spacing:1px;color:var(--white);margin-bottom:12px;}
+  .bigstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+  .bigst{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+  .bigv{font-family:var(--fd);font-size:40px;color:var(--green);line-height:1;}
+  .bigl{font-size:10px;color:var(--textdim);text-transform:uppercase;letter-spacing:1px;margin-top:3px;}
+  .phrow{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+  .phlbl{font-size:11px;font-weight:600;width:86px;flex-shrink:0;}
+  .phbar{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden;}
+  .phfill{height:100%;border-radius:4px;transition:width .6s;}
+  .phpct{font-size:10px;color:var(--textdim);width:30px;text-align:right;}
+  .wkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+  .wchip{aspect-ratio:1;border-radius:9px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;color:var(--textdim);cursor:pointer;transition:all .2s;gap:2px;}
+  .wchip .cn{font-family:var(--fd);font-size:17px;color:var(--muted);}
+  .wchip.current{border-color:var(--green);}.wchip.current .cn{color:var(--green);}
+  .wchip.full{background:#182a1e;border-color:var(--green2);}.wchip.full .cn{color:#6ee89a;}
+  .wchip.partial .cn{color:var(--yellow);}
+  .tip{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px;}
+  .tiphead{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
+  .tipico{font-size:20px;}.tipttl{font-weight:600;font-size:13px;color:var(--white);}
+  .tipbody{font-size:12px;color:var(--textdim);line-height:1.65;}
+  .gpx-drop{border:2px dashed var(--border);border-radius:var(--r);padding:24px 16px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px;}
+  .gpx-drop:hover,.gpx-drop.drag{border-color:var(--green);background:#111a13;}
+  .gpx-drop input{display:none;}
+  .gpx-drop-ico{font-size:32px;margin-bottom:8px;}
+  .gpx-drop-lbl{font-size:13px;color:var(--textdim);line-height:1.6;}
+  .gpx-drop-lbl span{color:var(--green);font-weight:600;}
+  .act-list{display:flex;flex-direction:column;gap:10px;}
+  .act-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color .2s;}
+  .act-card.linked{border-color:var(--green2);}
+  .act-head{display:flex;align-items:center;gap:11px;padding:13px;cursor:pointer;}
+  .act-ico{font-size:22px;flex-shrink:0;}
+  .act-info{flex:1;min-width:0;}
+  .act-name{font-weight:600;font-size:13px;color:var(--white);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .act-meta{font-size:11px;color:var(--textdim);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;}
+  .act-badge{display:inline-block;padding:1px 7px;border-radius:8px;font-size:9px;font-weight:700;background:#0a1a3d;color:#70b0f0;}
+  .act-badge.linked{background:#1a3d25;color:#6ee89a;}
+  .act-del{background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:4px;flex-shrink:0;}
+  .act-body{max-height:0;overflow:hidden;transition:max-height .32s ease;padding:0 13px;}
+  .act-body.open{max-height:700px;padding:0 13px 13px;}
+  .act-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+  .act-m{background:#111a13;border-radius:10px;padding:10px 6px;text-align:center;}
+  .act-mv{font-family:var(--fd);font-size:22px;color:var(--green);}
+  .act-ml{font-size:9px;color:var(--textdim);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+  .link-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .link-sel{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--white);font-family:var(--fb);font-size:12px;outline:none;color-scheme:dark;cursor:pointer;}
+  .link-sel:focus{border-color:var(--green2);}
+  .link-sel option{background:var(--card);}
+  .ai-box{background:linear-gradient(135deg,#131e16,#0d1710);border:1px solid var(--green2);border-radius:10px;padding:12px;margin-top:4px;}
+  .ai-box-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .ai-box-ico{font-size:18px;}
+  .ai-box-ttl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--green);}
+  .ai-box-body{font-size:12px;color:#9abea8;line-height:1.7;}
+  .ai-spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--green2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-loading{font-size:12px;color:var(--textdim);display:flex;align-items:center;gap:8px;padding:8px 0;}
+  .empty-state{text-align:center;padding:40px 20px;color:var(--textdim);}
+  .empty-ico{font-size:40px;margin-bottom:12px;}
+  .empty-txt{font-size:13px;line-height:1.6;}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;}
+  .stat-v{font-family:var(--fd);font-size:26px;color:var(--green);line-height:1;}
+  .stat-l{font-size:9px;color:var(--textdim);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+  .chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;}
+  .chart-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--textdim);margin-bottom:12px;}
+  .bar-chart{display:flex;align-items:flex-end;gap:4px;height:80px;}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .bar-fill{width:100%;border-radius:3px 3px 0 0;min-height:2px;}
+  .bar-lbl{font-size:8px;color:var(--textdim);text-align:center;}
+  .bar-val{font-size:8px;color:var(--green);font-weight:600;text-align:center;}
+  .no-data-chart{text-align:center;padding:24px;color:var(--textdim);font-size:12px;}
+  .drawer-body label{display:block;font-size:11px;color:var(--textdim);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+  .drawer-body input[type=password],.drawer-body select{width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--white);font-family:var(--fb);font-size:14px;margin-bottom:14px;outline:none;color-scheme:dark;}
+  .drawer-body select option{background:var(--card);color:var(--white);}
+  .drawer-body input:focus,.drawer-body select:focus{border-color:var(--green2);}
+  .drawer-btns{display:flex;gap:8px;margin-top:4px;}
+  .drawer-divider{height:1px;background:var(--border);margin:20px 0;}
+  ::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+  /* NO PLAN STATE */
+  .no-plan-state{text-align:center;padding:50px 24px;}
+  .no-plan-ico{font-size:52px;margin-bottom:16px;}
+  .no-plan-title{font-family:var(--fd);font-size:22px;letter-spacing:2px;color:var(--white);margin-bottom:10px;}
+  .no-plan-txt{font-size:13px;line-height:1.7;color:var(--textdim);margin-bottom:24px;}
+  .no-plan-btn{display:inline-block;padding:12px 24px;background:var(--green);color:#0c1410;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;border:none;font-family:var(--fb);}
+
+  /* GUIDE BTN */
+  .guide-btn{width:100%;padding:12px;border-radius:10px;background:linear-gradient(135deg,#1a2e1e,#0f1d13);border:1px solid var(--green2);color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--fb);display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;}
+  .guide-btn:hover{border-color:var(--green);}
+
+  /* ONBOARDING */
+  .onb-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:600;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+  .onb-overlay.open{opacity:1;pointer-events:all;}
+  .onb-sheet{background:var(--surface);border-radius:24px 24px 0 0;border:1px solid var(--border);border-bottom:none;width:100%;max-width:430px;padding:28px 24px 40px;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);}
+  .onb-overlay.open .onb-sheet{transform:translateY(0);}
+  .onb-dots{display:flex;justify-content:center;gap:6px;margin-bottom:24px;}
+  .onb-dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:all .3s;}
+  .onb-dot.active{width:20px;border-radius:3px;background:var(--green);}
+  .onb-step{display:none;}
+  .onb-step.active{display:block;}
+  .onb-ico{font-size:44px;text-align:center;margin-bottom:14px;}
+  .onb-title{font-family:var(--fd);font-size:24px;letter-spacing:2px;color:var(--white);text-align:center;margin-bottom:10px;}
+  .onb-body{font-size:13px;color:var(--textdim);line-height:1.75;text-align:center;margin-bottom:20px;}
+  .onb-body strong{color:var(--text);font-weight:600;}
+  .onb-body a{color:var(--green);text-decoration:none;}
+  .onb-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:12px 0;text-align:left;}
+  .onb-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;font-size:12px;color:var(--textdim);line-height:1.5;}
+  .onb-row:last-child{margin-bottom:0;}
+  .onb-row-ico{font-size:15px;flex-shrink:0;margin-top:1px;}
+  .onb-btns{display:flex;gap:10px;}
+  .onb-btn-back{padding:12px 16px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--textdim);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--fb);}
+  .onb-btn-next{flex:1;padding:12px;border-radius:10px;background:var(--green);color:#0c1410;font-size:14px;font-weight:700;cursor:pointer;border:none;font-family:var(--fb);}
+
+  /* SPLASH */
+  #splash{position:fixed;inset:0;background:#0c1410;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s ease;}
+  #splash.hide{opacity:0;pointer-events:none;}
+  #splash svg{width:280px;height:auto;}
+  .splash-bar-wrap{width:160px;height:2px;background:#1a231c;border-radius:2px;overflow:hidden;}
+  .splash-bar{height:100%;width:0%;background:linear-gradient(90deg,#2d6b45,#52c97a);border-radius:2px;animation:loadbar 1.4s ease forwards;}
+  @keyframes loadbar{0%{width:0%}60%{width:80%}100%{width:100%}}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 0 490 160">
+    <defs>
+      <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#52c97a;stop-opacity:0"/>
+        <stop offset="40%" style="stop-color:#52c97a;stop-opacity:1"/>
+        <stop offset="60%" style="stop-color:#52c97a;stop-opacity:1"/>
+        <stop offset="100%" style="stop-color:#52c97a;stop-opacity:0"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <line x1="20" y1="36" x2="400" y2="36" stroke="url(#lineGrad)" stroke-width="0.6"/>
+    <text x="230" y="105" font-family="'Arial Black',Impact,sans-serif" font-size="74" font-weight="900" letter-spacing="10" text-anchor="middle">
+      <tspan fill="#52c97a" filter="url(#glow)">TRAIL</tspan><tspan fill="#eef4f0">COACH</tspan>
+    </text>
+    <line x1="40" y1="124" x2="420" y2="124" stroke="url(#lineGrad)" stroke-width="0.6"/>
+    <text x="230" y="145" font-family="Arial,sans-serif" font-size="9.5" letter-spacing="4.5" text-anchor="middle" fill="#4a6450">ENTRAÎNEMENT · PERFORMANCE · TRAIL</text>
+  </svg>
+  <div class="splash-bar-wrap"><div class="splash-bar"></div></div>
+</div>
+
+<!-- ONBOARDING -->
+<div class="onb-overlay" id="onb-overlay">
+  <div class="onb-sheet">
+    <div class="onb-dots">
+      <div class="onb-dot active" id="dot0"></div>
+      <div class="onb-dot" id="dot1"></div>
+      <div class="onb-dot" id="dot2"></div>
+      <div class="onb-dot" id="dot3"></div>
+    </div>
+
+    <!-- Étape 0 -->
+    <div class="onb-step active" id="onbs0">
+      <div class="onb-ico">🏔️</div>
+      <div class="onb-title">BIENVENUE</div>
+      <div class="onb-body">Trail Coach suit ton plan d'entraînement, analyse tes sorties GPX et te donne des feedbacks IA personnalisés.<br><br><strong>Ce guide te montre comment démarrer en 4 étapes.</strong></div>
+      <div class="onb-btns">
+        <button class="onb-btn-back" onclick="closeOnboarding()">Passer</button>
+        <button class="onb-btn-next" onclick="onbGo(1)">Commencer →</button>
+      </div>
+    </div>
+
+    <!-- Étape 1 : Plan JSON -->
+    <div class="onb-step" id="onbs1">
+      <div class="onb-ico">📂</div>
+      <div class="onb-title">IMPORTER TON PLAN</div>
+      <div class="onb-body">Trail Coach fonctionne avec <strong>n'importe quel plan</strong> au format <strong>.json</strong>.
+        <div class="onb-card">
+          <div class="onb-row"><span class="onb-row-ico">1️⃣</span><span>Prépare ton plan au format <strong>.json</strong> (phases + semaines)</span></div>
+          <div class="onb-row"><span class="onb-row-ico">2️⃣</span><span>Appuie sur <strong>+ Importer</strong> dans la barre en haut</span></div>
+          <div class="onb-row"><span class="onb-row-ico">3️⃣</span><span>Glisse ton fichier ou sélectionne-le</span></div>
+          <div class="onb-row"><span class="onb-row-ico">✅</span><span>Plusieurs plans peuvent coexister — tu switche en un clic</span></div>
+        </div>
+      </div>
+      <div class="onb-btns">
+        <button class="onb-btn-back" onclick="onbGo(0)">← Retour</button>
+        <button class="onb-btn-next" onclick="onbGo(2)">Suivant →</button>
+      </div>
+    </div>
+
+    <!-- Étape 2 : GPX -->
+    <div class="onb-step" id="onbs2">
+      <div class="onb-ico">🗺️</div>
+      <div class="onb-title">TES SORTIES GPX</div>
+      <div class="onb-body">Après chaque sortie, importe ton fichier <strong>.gpx</strong> pour suivre tes vraies performances.
+        <div class="onb-card">
+          <div class="onb-row"><span class="onb-row-ico">📱</span><span>Exporte depuis <strong>Garmin, Strava, Suunto</strong> ou ta montre</span></div>
+          <div class="onb-row"><span class="onb-row-ico">🗺️</span><span>Va dans l'onglet <strong>Activités</strong> et dépose ton fichier</span></div>
+          <div class="onb-row"><span class="onb-row-ico">🔗</span><span>L'app détecte et propose de lier à la bonne séance automatiquement</span></div>
+          <div class="onb-row"><span class="onb-row-ico">📏</span><span>Distance, D+ et durée sont calculés automatiquement</span></div>
+        </div>
+      </div>
+      <div class="onb-btns">
+        <button class="onb-btn-back" onclick="onbGo(1)">← Retour</button>
+        <button class="onb-btn-next" onclick="onbGo(3)">Suivant →</button>
+      </div>
+    </div>
+
+    <!-- Étape 3 : Clé API -->
+    <div class="onb-step" id="onbs3">
+      <div class="onb-ico">⚡</div>
+      <div class="onb-title">IA COACH — GRATUIT</div>
+      <div class="onb-body">Configure l'IA pour analyser chaque sortie et recevoir un feedback personnalisé. <strong>Groq est recommandé et gratuit.</strong>
+        <div class="onb-card">
+          <div class="onb-row"><span class="onb-row-ico">1️⃣</span><span>Crée un compte sur <a href="https://console.groq.com" target="_blank">console.groq.com</a></span></div>
+          <div class="onb-row"><span class="onb-row-ico">2️⃣</span><span>Va dans <strong>API Keys</strong> → crée une clé (commence par <strong>gsk_</strong>)</span></div>
+          <div class="onb-row"><span class="onb-row-ico">3️⃣</span><span>Colle-la dans <strong>⚙️ Réglages → Clé API</strong></span></div>
+          <div class="onb-row"><span class="onb-row-ico">🟣</span><span>Claude, OpenAI et Gemini sont aussi supportés</span></div>
+        </div>
+      </div>
+      <div class="onb-btns">
+        <button class="onb-btn-back" onclick="onbGo(2)">← Retour</button>
+        <button class="onb-btn-next" onclick="closeOnboarding()">C'est parti 🏁</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS DRAWER -->
+<div class="drawer-overlay" id="drawer-settings" onclick="handleDrawerOverlayClick(event)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">⚙️ RÉGLAGES</div>
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section-title">Guide de démarrage</div>
+      <button class="guide-btn" onclick="closeDrawer();openOnboarding()">📖 Revoir le guide de démarrage</button>
+      <div class="drawer-divider"></div>
+      <div class="drawer-section-title">Intelligence Artificielle</div>
+      <div class="ai-status-row" id="drawer-ai-status">
+        <div class="ai-status-ico" id="drawer-ai-ico">🤖</div>
+        <div class="ai-status-txt">
+          <div class="ai-status-ttl off" id="drawer-ai-ttl">Non configurée</div>
+          <div class="ai-status-sub" id="drawer-ai-sub">Feedback IA désactivé</div>
+        </div>
+      </div>
+      <label>Provider</label>
+      <div class="provider-grid">
+        <div class="provider-card selected" data-provider="groq" onclick="selectProvider('groq')"><div class="pico">⚡</div><div class="pname">Groq (Gratuit)</div></div>
+        <div class="provider-card" data-provider="anthropic" onclick="selectProvider('anthropic')"><div class="pico">🟣</div><div class="pname">Claude</div></div>
+        <div class="provider-card" data-provider="openai" onclick="selectProvider('openai')"><div class="pico">⚫</div><div class="pname">OpenAI</div></div>
+        <div class="provider-card" data-provider="gemini" onclick="selectProvider('gemini')"><div class="pico">🔵</div><div class="pname">Gemini</div></div>
+      </div>
+      <label>Modèle</label>
+      <select id="model-select"></select>
+      <label>Clé API</label>
+      <input type="password" id="input-aikey" placeholder="Colle ta clé ici…"/>
+      <div class="ai-hint" id="ai-hint"></div>
+      <div class="drawer-btns">
+        <button class="mbtn mbtn-danger" onclick="clearAiConfig()">Effacer</button>
+        <button class="mbtn mbtn-ok" onclick="saveAiConfig()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="hrow">
+    <div class="logo">TRAIL<span>COACH</span></div>
+    <div class="hright">
+      <div class="rpill"><span class="pulse"></span><span id="badge-txt">J–??</span></div>
+      <button class="settings-btn" id="settings-btn" onclick="openDrawer()">⚙️</button>
+    </div>
+  </div>
+  <div class="plan-bar" id="plan-bar"></div>
+  <div class="cdrow">
+    <div class="cdico">🏔️</div>
+    <div class="cdinfo">
+      <div class="cdtop"><div class="cddays" id="days-left">—</div><div class="cdlbl">jours</div></div>
+      <div class="cddate" id="cd-date-lbl">Date de course non définie</div>
+      <div class="cdbar"><div class="cdfill" id="cdfill" style="width:0%"></div></div>
+    </div>
+    <button class="cdedit" onclick="openDateModal()">✏️</button>
+  </div>
+  <div class="motto"><div class="motxt" id="motto"></div></div>
+</div>
+
+<!-- SEMAINE -->
+<div class="sec active" id="sec-week">
+  <div id="no-plan-week" style="display:none">
+    <div class="no-plan-state">
+      <div class="no-plan-ico">📂</div>
+      <div class="no-plan-title">AUCUN PLAN</div>
+      <div class="no-plan-txt">Importe ton plan d'entraînement au format JSON pour commencer à suivre tes séances.</div>
+      <button class="no-plan-btn" onclick="openModal('modal-import')">+ Importer un plan</button>
+    </div>
+  </div>
+  <div id="week-content">
+    <div class="wknav">
+      <button class="wkbtn" id="btn-prev">‹</button>
+      <div class="wkctr"><div class="wktitle" id="wktitle">SEMAINE 1</div><span class="wkbadge" id="wkbadge">—</span></div>
+      <button class="wkbtn" id="btn-next">›</button>
+    </div>
+    <div class="wkstats">
+      <div class="stc"><div class="stv" id="st-done">0</div><div class="stl">Faites</div></div>
+      <div class="stc"><div class="stv" id="st-tot">—</div><div class="stl">Séances</div></div>
+      <div class="stc"><div class="stv" id="st-vol">—</div><div class="stl">Volume</div></div>
+    </div>
+    <div id="sesslist"></div>
+  </div>
+</div>
+
+<!-- PROGRESSION -->
+<div class="sec" id="sec-prog">
+  <div id="no-plan-prog" style="display:none">
+    <div class="no-plan-state">
+      <div class="no-plan-ico">📈</div>
+      <div class="no-plan-title">AUCUN PLAN</div>
+      <div class="no-plan-txt">Importe un plan pour visualiser ta progression.</div>
+      <button class="no-plan-btn" onclick="openModal('modal-import')">+ Importer un plan</button>
+    </div>
+  </div>
+  <div id="prog-content">
+    <div class="sectitle">PROGRESSION</div>
+    <div class="bigstats">
+      <div class="bigst"><div class="bigv" id="p-done">0</div><div class="bigl">Séances faites</div></div>
+      <div class="bigst"><div class="bigv" id="p-pct">0%</div><div class="bigl">Plan accompli</div></div>
+    </div>
+    <div class="sectitle" style="font-size:15px;margin-bottom:10px">Par phase</div>
+    <div id="phasebars" style="margin-bottom:20px"></div>
+    <div class="sectitle" style="font-size:15px;margin-bottom:10px">Les semaines</div>
+    <div class="wkgrid" id="wkgrid"></div>
+  </div>
+</div>
+
+<!-- ACTIVITÉS -->
+<div class="sec" id="sec-act">
+  <div class="sectitle">ACTIVITÉS</div>
+  <div class="gpx-drop" id="gpx-drop" onclick="document.getElementById('gpx-input').click()" ondragover="handleGpxDrag(event,true)" ondragleave="handleGpxDrag(event,false)" ondrop="handleGpxDrop(event)">
+    <input type="file" id="gpx-input" accept=".gpx" onchange="handleGpxFile(this.files[0])"/>
+    <div class="gpx-drop-ico">🗺️</div>
+    <div class="gpx-drop-lbl">Glisse ton fichier <span>.gpx</span> ici<br>ou appuie pour choisir</div>
+  </div>
+  <div id="act-list" class="act-list"></div>
+</div>
+
+<!-- STATS -->
+<div class="sec" id="sec-stats">
+  <div class="sectitle">STATISTIQUES</div>
+  <div class="stats-grid" id="stats-totals"></div>
+  <div class="chart-wrap"><div class="chart-title">📏 Distance par semaine (km)</div><div class="bar-chart" id="chart-dist"></div></div>
+  <div class="chart-wrap"><div class="chart-title">⛰️ Dénivelé + par semaine (m)</div><div class="bar-chart" id="chart-ele"></div></div>
+  <div class="chart-wrap"><div class="chart-title">⏱️ Temps par semaine (min)</div><div class="bar-chart" id="chart-time"></div></div>
+</div>
+
+<!-- ALLURES -->
+<div class="sec" id="sec-allures">
+  <div id="no-plan-allures">
+    <div class="no-plan-state">
+      <div class="no-plan-ico">⚡</div>
+      <div class="no-plan-title">AUCUN PLAN</div>
+      <div class="no-plan-txt">Les allures de travail de ton plan apparaîtront ici.</div>
+      <button class="no-plan-btn" onclick="openModal('modal-import')">+ Importer un plan</button>
+    </div>
+  </div>
+  <div id="allures-content" style="display:none">
+    <div class="sectitle">TES ALLURES</div>
+    <div id="allures-zones"></div>
+    <div id="allures-tips"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-date">
+  <div class="modal">
+    <div class="modal-title">📅 DATE DE COURSE</div>
+    <label>Nom de la course</label><input type="text" id="input-plan-name" placeholder="ex: Trail des Crêtes 2025"/>
+    <label>Date de la course</label><input type="date" id="input-race-date"/>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModal('modal-date')">Annuler</button>
+      <button class="mbtn mbtn-ok" onclick="saveRaceDate()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-import">
+  <div class="modal">
+    <div class="modal-title">📂 NOUVEAU PLAN</div>
+    <div class="import-zone" id="import-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+      <input type="file" id="file-input" accept=".json" onchange="handleFile(this.files[0])"/>
+      <div class="import-ico">📄</div>
+      <div class="import-lbl">Glisse un fichier <span>.json</span> ici<br>ou appuie pour choisir</div>
+      <div class="import-err" id="import-err">Format invalide — vérifie le fichier JSON.</div>
+    </div>
+    <div class="modal-btns"><button class="mbtn mbtn-cancel" onclick="closeModal('modal-import')">Annuler</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal">
+    <div class="modal-title">🗑️ SUPPRIMER CE PLAN ?</div>
+    <p style="font-size:13px;color:var(--textdim);margin-bottom:16px;line-height:1.5">Cette action est irréversible.</p>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModal('modal-delete')">Annuler</button>
+      <button class="mbtn mbtn-danger" onclick="deletePlan()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nb active" onclick="showSec('sec-week',this)"><span class="ni">📅</span>Semaine</button>
+  <button class="nb" onclick="showSec('sec-prog',this)"><span class="ni">📈</span>Progres.</button>
+  <button class="nb" onclick="showSec('sec-act',this)"><span class="ni">🗺️</span>Activités</button>
+  <button class="nb" onclick="showSec('sec-stats',this)"><span class="ni">📊</span>Stats</button>
+  <button class="nb" onclick="showSec('sec-allures',this)"><span class="ni">⚡</span>Allures</button>
+</nav>
+
+<script>
+// ═══ AI PROVIDERS ═══
+const AI_PROVIDERS={
+  groq:{label:"Groq (Llama)",icon:"⚡",keyPlaceholder:"gsk_…",keyHint:"✅ Gratuit ! Crée ton compte sur console.groq.com → API Keys. La clé commence par gsk_.",models:[{id:"llama-3.3-70b-versatile",label:"Llama 3.3 70B — Recommandé ✓"},{id:"llama3-8b-8192",label:"Llama 3 8B — Ultra rapide"},{id:"llama-3.1-8b-instant",label:"Llama 3.1 8B Instant"}]},
+  anthropic:{label:"Claude (Anthropic)",icon:"🟣",keyPlaceholder:"sk-ant-api03-…",keyHint:"Crée ta clé sur console.anthropic.com → API Keys.",models:[{id:"claude-haiku-4-5-20251001",label:"Claude Haiku 4.5 — Rapide ✓"},{id:"claude-sonnet-4-5-20251022",label:"Claude Sonnet 4.5 — Puissant"}]},
+  openai:{label:"GPT (OpenAI)",icon:"⚫",keyPlaceholder:"sk-proj-…",keyHint:"Crée ta clé sur platform.openai.com → API Keys.",models:[{id:"gpt-4o-mini",label:"GPT-4o mini — Recommandé ✓"},{id:"gpt-4o",label:"GPT-4o — Puissant"}]},
+  gemini:{label:"Gemini (Google)",icon:"🔵",keyPlaceholder:"AIza…",keyHint:"Crée ta clé sur aistudio.google.com → Get API Key.",models:[{id:"gemini-2.0-flash",label:"Gemini 2.0 Flash — Recommandé ✓"},{id:"gemini-1.5-flash",label:"Gemini 1.5 Flash"}]}
+};
+const AI_KEY="trail_ai_config";
+let selProv="groq";
+function getAiConfig(){try{return JSON.parse(localStorage.getItem(AI_KEY)||"null");}catch{return null;}}
+function clearAiConfig(){localStorage.removeItem(AI_KEY);updateSettingsBtn();updateDrawerAiStatus();renderActivities();}
+function selectProvider(p){
+  selProv=p;
+  document.querySelectorAll(".provider-card").forEach(c=>c.classList.toggle("selected",c.dataset.provider===p));
+  const cfg=AI_PROVIDERS[p],sel=document.getElementById("model-select");
+  sel.innerHTML=cfg.models.map(m=>`<option value="${m.id}">${m.label}</option>`).join("");
+  document.getElementById("input-aikey").placeholder=cfg.keyPlaceholder;
+  document.getElementById("ai-hint").textContent=cfg.keyHint;
+  const saved=getAiConfig();
+  if(saved&&saved.provider===p){sel.value=saved.model;document.getElementById("input-aikey").value=saved.key||"";}
+  else document.getElementById("input-aikey").value="";
+}
+function saveAiConfig(){
+  const key=document.getElementById("input-aikey").value.trim(),model=document.getElementById("model-select").value;
+  if(!key){alert("Entre ta clé API.");return;}
+  localStorage.setItem(AI_KEY,JSON.stringify({provider:selProv,model,key}));
+  updateSettingsBtn();updateDrawerAiStatus();renderActivities();
+}
+function updateSettingsBtn(){document.getElementById("settings-btn").classList.toggle("configured",!!getAiConfig());}
+function updateDrawerAiStatus(){
+  const cfg=getAiConfig(),row=document.getElementById("drawer-ai-status"),ico=document.getElementById("drawer-ai-ico"),ttl=document.getElementById("drawer-ai-ttl"),sub=document.getElementById("drawer-ai-sub");
+  if(cfg){const p=AI_PROVIDERS[cfg.provider];row.className="ai-status-row configured";ico.textContent=p.icon;ttl.className="ai-status-ttl on";ttl.textContent=p.label+" ✓";sub.textContent=cfg.model;}
+  else{row.className="ai-status-row";ico.textContent="🤖";ttl.className="ai-status-ttl off";ttl.textContent="Non configurée";sub.textContent="Feedback IA désactivé";}
+}
+
+// ═══ DRAWER ═══
+function openDrawer(){const s=getAiConfig(),p=s?s.provider:"groq";selProv=p;selectProvider(p);if(s)document.getElementById("model-select").value=s.model;document.getElementById("drawer-settings").classList.add("open");}
+function closeDrawer(){document.getElementById("drawer-settings").classList.remove("open");}
+function handleDrawerOverlayClick(e){if(e.target===document.getElementById("drawer-settings"))closeDrawer();}
+
+// ═══ ONBOARDING ═══
+const ONB_DONE_KEY="trail_onb_v1";
+let onbCur=0;
+function openOnboarding(){onbCur=0;renderOnb();document.getElementById("onb-overlay").classList.add("open");}
+function closeOnboarding(){document.getElementById("onb-overlay").classList.remove("open");localStorage.setItem(ONB_DONE_KEY,"1");}
+function onbGo(n){onbCur=n;renderOnb();}
+function renderOnb(){
+  for(let i=0;i<4;i++){
+    document.getElementById("onbs"+i).classList.toggle("active",i===onbCur);
+    document.getElementById("dot"+i).classList.toggle("active",i===onbCur);
+  }
+}
+
+// ═══ AI CALL ═══
+async function callAI(prompt){
+  const cfg=getAiConfig();if(!cfg)throw new Error("No AI config");
+  if(cfg.provider==="groq"){const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,max_tokens:400,messages:[{role:"user",content:prompt}]})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||"Erreur Groq "+r.status);}const d=await r.json();return d.choices?.[0]?.message?.content?.trim()||"";}
+  if(cfg.provider==="anthropic"){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":cfg.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:cfg.model,max_tokens:400,messages:[{role:"user",content:prompt}]})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||"Erreur Anthropic "+r.status);}const d=await r.json();return d.content?.[0]?.text?.trim()||"";}
+  if(cfg.provider==="openai"){const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,max_tokens:400,messages:[{role:"user",content:prompt}]})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||"Erreur OpenAI "+r.status);}const d=await r.json();return d.choices?.[0]?.message?.content?.trim()||"";}
+  if(cfg.provider==="gemini"){const url=`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${cfg.key}`;const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:400}})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||"Erreur Gemini "+r.status);}const d=await r.json();return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim()||"";}
+  throw new Error("Provider inconnu");
+}
+
+// ═══ STATE ═══
+const SK="trail_v7";
+function load(){try{return JSON.parse(localStorage.getItem(SK)||"{}");}catch{return {};}}
+function save(s){try{localStorage.setItem(SK,JSON.stringify(s));}catch{}}
+let appState=load();
+if(!appState.plans)appState.plans=[];
+if(!appState.activities)appState.activities=[];
+if(!appState.activePlanId)appState.activePlanId=appState.plans[0]?.id||null;
+let curPlanId=appState.activePlanId,curWeek=1,openId=null,pendingDeleteId=null;
+
+function getActivePlan(){return appState.plans.find(p=>p.id===curPlanId)||null;}
+function getPlanState(pid){if(!appState.progress)appState.progress={};if(!appState.progress[pid])appState.progress[pid]={};return appState.progress[pid];}
+function getRaceDate(plan){return plan?plan.raceDate||null:null;}
+function hasPlan(){return !!curPlanId&&!!getActivePlan();}
+
+// ═══ COUNTDOWN ═══
+const MOTTOS=["La vitesse se construit sur route. La résistance sur trail. 🏔️","Chaque séance cochée rapproche du départ. 🏁","Ne pas exploser sur la fin : ça s'entraîne. ⚡","La puissance en montée vient des fessiers. 💪","La régularité bat l'intensité. Montre-toi. 🌿","Ton futur toi au km 12 te remerciera. 🙏","Le trail récompense ceux qui gèrent leur effort. 🎯"];
+function updateCD(){
+  const plan=getActivePlan(),rd=getRaceDate(plan);
+  const badge=document.getElementById("badge-txt"),daysEl=document.getElementById("days-left"),dateEl=document.getElementById("cd-date-lbl"),fill=document.getElementById("cdfill");
+  if(rd){
+    const days=Math.max(0,Math.ceil((new Date(rd).getTime()-Date.now())/86400000));
+    const dur=plan&&plan.weeks?plan.weeks.length*7*86400000:90*86400000;
+    const pct=Math.min(100,Math.max(0,Math.round((1-(new Date(rd).getTime()-Date.now())/dur)*100)));
+    badge.textContent="J–"+days;daysEl.textContent=days;
+    dateEl.textContent="Course le "+new Date(rd).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+    fill.style.width=pct+"%";
+  } else {badge.textContent="J–?";daysEl.textContent="—";dateEl.textContent="Appuie sur ✏️ pour définir la date";fill.style.width="0%";}
+  document.getElementById("motto").textContent=MOTTOS[Math.floor(Date.now()/86400000)%MOTTOS.length];
+}
+
+// ═══ PLAN BAR ═══
+function renderPlanBar(){
+  const bar=document.getElementById("plan-bar");bar.innerHTML="";
+  appState.plans.forEach(p=>{
+    const c=document.createElement("div");c.className="plan-chip"+(p.id===curPlanId?" active":"");c.textContent=p.name||"Plan";c.onclick=()=>switchPlan(p.id);
+    c.ondblclick=e=>{e.stopPropagation();pendingDeleteId=p.id;openModal("modal-delete");};c.title="Double-clic pour supprimer";
+    bar.appendChild(c);
+  });
+  const add=document.createElement("div");add.className="plan-chip add-plan";add.textContent="+ Importer";add.onclick=()=>openModal("modal-import");bar.appendChild(add);
+}
+function switchPlan(id){curPlanId=id;appState.activePlanId=id;const ps=getPlanState(id);curWeek=ps._w||1;save(appState);renderPlanBar();updateCD();renderWeek();}
+
+// ═══ DATE MODAL ═══
+function openDateModal(){
+  const plan=getActivePlan(),rd=getRaceDate(plan);
+  document.getElementById("input-plan-name").value=plan?plan.name||"":"";
+  document.getElementById("input-plan-name").disabled=false;
+  document.getElementById("input-race-date").value=rd||"";
+  openModal("modal-date");
+}
+function saveRaceDate(){
+  const d=document.getElementById("input-race-date").value;if(!d){closeModal("modal-date");return;}
+  const plan=getActivePlan();if(!plan){closeModal("modal-date");return;}
+  const name=document.getElementById("input-plan-name").value.trim();
+  const p=appState.plans.find(x=>x.id===plan.id);if(p){if(name)p.name=name;p.raceDate=d;}
+  save(appState);closeModal("modal-date");updateCD();renderPlanBar();
+}
+
+// ═══ IMPORT ═══
+function handleDrag(e,on){e.preventDefault();document.getElementById("import-zone").classList.toggle("drag",on);}
+function handleDrop(e){e.preventDefault();document.getElementById("import-zone").classList.remove("drag");handleFile(e.dataTransfer.files[0]);}
+function handleFile(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.weeks||!Array.isArray(data.weeks)||!data.weeks.length)throw new Error();
+      if(!data.phases||!Array.isArray(data.phases))throw new Error();
+      const np={id:"plan_"+Date.now(),name:data.name||"Plan importé",raceDate:data.raceDate||null,phases:data.phases,weeks:data.weeks,paces:data.paces||null};
+      appState.plans.push(np);save(appState);closeModal("modal-import");switchPlan(np.id);
+    }catch{document.getElementById("import-err").style.display="block";}
+  };
+  r.readAsText(file);
+}
+
+// ═══ DELETE ═══
+function deletePlan(){
+  if(!pendingDeleteId){closeModal("modal-delete");return;}
+  appState.plans=appState.plans.filter(p=>p.id!==pendingDeleteId);
+  if(curPlanId===pendingDeleteId){curPlanId=appState.plans[0]?.id||null;appState.activePlanId=curPlanId;}
+  save(appState);pendingDeleteId=null;closeModal("modal-delete");renderPlanBar();updateCD();renderWeek();
+}
+
+// ═══ WEEK ═══
+const TAGMAP={ef:"EF",route:"Route",vttrail:"VTT",long:"Long",repos:"Repos"};
+function doneCnt(wn){const plan=getActivePlan();if(!plan)return 0;const w=plan.weeks.find(x=>x.n===wn);if(!w)return 0;const ws=getPlanState(curPlanId)[wn]||{};return w.sessions.filter(s=>ws[s.id]).length;}
+function totalDone(){const p=getActivePlan();return p?p.weeks.reduce((a,w)=>a+doneCnt(w.n),0):0;}
+function totalSess(){const p=getActivePlan();return p?p.weeks.reduce((a,w)=>a+w.sessions.length,0):0;}
+function getPhase(n){const p=getActivePlan();return p?p.phases.find(ph=>ph.weeks.includes(n))||p.phases[0]:null;}
+function getLinkedAct(wn,sid){return appState.activities.find(a=>a.link&&a.link.week===wn&&a.link.sessId===sid)||null;}
+
+function toggleDone(wn,sid){
+  const ps=getPlanState(curPlanId);if(!ps[wn])ps[wn]={};ps[wn][sid]=!ps[wn][sid];save(appState);renderWeek();
+  if(document.getElementById("sec-prog").classList.contains("active"))renderProg();
+}
+
+function renderWeek(){
+  const plan=getActivePlan();
+  const noEl=document.getElementById("no-plan-week"),wkEl=document.getElementById("week-content");
+  if(!plan){noEl.style.display="block";wkEl.style.display="none";return;}
+  noEl.style.display="none";wkEl.style.display="block";
+  const ps=getPlanState(curPlanId);
+  curWeek=Math.max(1,Math.min(curWeek,plan.weeks.length));
+  const w=plan.weeks.find(x=>x.n===curWeek)||plan.weeks[0];if(!w)return;
+  const ph=getPhase(curWeek),ws=ps[curWeek]||{},done=doneCnt(curWeek);
+  document.getElementById("wktitle").textContent="SEMAINE "+curWeek;
+  const b=document.getElementById("wkbadge");
+  if(ph){b.style.background=ph.color+"22";b.style.color=ph.color;b.textContent=w.recup?ph.label+" 🔄":ph.label;}
+  document.getElementById("st-done").textContent=done;
+  document.getElementById("st-tot").textContent=w.sessions.length;
+  document.getElementById("st-vol").textContent=w.vol||"—";
+  document.getElementById("btn-prev").disabled=curWeek<=1;
+  document.getElementById("btn-next").disabled=curWeek>=plan.weeks.length;
+  const list=document.getElementById("sesslist");list.innerHTML="";
+  if(w.recup){const bn=document.createElement("div");bn.className="recupbanner";bn.innerHTML="🔄 Semaine de récupération — charge réduite de ~35%.<br>C'est ici que la progression se fixe. Ne la saute jamais.";list.appendChild(bn);}
+  w.sessions.forEach(ss=>{
+    const isDone=!!(ws[ss.id]),la=getLinkedAct(curWeek,ss.id);
+    const card=document.createElement("div");
+    card.className="sess"+(isDone?" done":"")+(la?" has-activity":"");
+    const tagcls="tag-"+(ss.type==="long"?"long":ss.type),taglbl=TAGMAP[ss.type]||ss.type;
+    const stH=(ss.steps||[]).map(st=>`<div class="dstep"><span class="stepn">${st.n}</span><span>${st.t}</span></div>`).join("");
+    let actH="";
+    if(la){actH=`<div style="margin-top:8px;padding:8px 10px;background:#0d1a20;border-radius:8px;border:1px solid #2a4a6a"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#5b9fd8;margin-bottom:4px">🗺️ Activité liée</div><div style="font-size:11px;color:#8ab0c8">${la.name} — ${fmtDist(la.dist)} · ${fmtEle(la.ele)} · ${fmtTime(la.time)}</div>${la.feedback?`<div style="margin-top:6px;font-size:11px;color:#9abea8;line-height:1.6">${la.feedback}</div>`:""}</div>`;}
+    card.innerHTML=`<div class="sesshead" onclick="toggleDetail('${ss.id}_w${curWeek}')"><span class="sessico">${ss.icon||"🏃"}</span><div class="sessinfo"><div class="sesslbl">${ss.label}</div><div class="sesssub"><span class="stag ${tagcls}">${taglbl}</span>${ss.dur||""}${la?'<span style="font-size:9px;color:#5b9fd8">🗺️</span>':""}</div></div><button class="sesscheck" onclick="event.stopPropagation();toggleDone(${w.n},'${ss.id}')">${isDone?"✓":""}</button></div><div class="sessdet" id="det-${ss.id}_w${curWeek}"><div style="margin-bottom:8px">${ss.why?`<div class="dettitle">Pourquoi ?</div><div style="font-size:12px;color:#8aaa92;margin-bottom:8px">${ss.why}</div>`:""}${stH?`<div class="dettitle">Comment faire</div><div class="detblock">${stH}</div>`:""}${actH}</div></div>`;
+    list.appendChild(card);
+    if(openId===ss.id+"_w"+curWeek)setTimeout(()=>{const el=document.getElementById("det-"+ss.id+"_w"+curWeek);if(el)el.classList.add("open");},10);
+  });
+}
+
+function toggleDetail(id){
+  const el=document.getElementById("det-"+id);if(!el)return;
+  const open=el.classList.contains("open");
+  document.querySelectorAll(".sessdet").forEach(d=>d.classList.remove("open"));
+  if(!open){el.classList.add("open");openId=id;}else openId=null;
+}
+document.getElementById("btn-prev").onclick=()=>{if(curWeek>1){curWeek--;const ps=getPlanState(curPlanId);ps._w=curWeek;save(appState);openId=null;renderWeek();}};
+document.getElementById("btn-next").onclick=()=>{const p=getActivePlan();if(p&&curWeek<p.weeks.length){curWeek++;const ps=getPlanState(curPlanId);ps._w=curWeek;save(appState);openId=null;renderWeek();}};
+
+// ═══ PROGRESS ═══
+function renderProg(){
+  const plan=getActivePlan();
+  const noEl=document.getElementById("no-plan-prog"),cEl=document.getElementById("prog-content");
+  if(!plan){noEl.style.display="block";cEl.style.display="none";return;}
+  noEl.style.display="none";cEl.style.display="block";
+  const td=totalDone(),ts=totalSess();
+  document.getElementById("p-done").textContent=td;
+  document.getElementById("p-pct").textContent=Math.round(td/Math.max(ts,1)*100)+"%";
+  const bars=document.getElementById("phasebars");bars.innerHTML="";
+  plan.phases.forEach(ph=>{
+    const ps2=plan.weeks.filter(w=>ph.weeks.includes(w.n)).reduce((a,w)=>a+w.sessions.length,0);
+    const pd=ph.weeks.reduce((a,n)=>a+doneCnt(n),0),pct=ps2?Math.round(pd/ps2*100):0;
+    const row=document.createElement("div");row.className="phrow";
+    row.innerHTML=`<span class="phlbl" style="color:${ph.color}">${ph.label}</span><div class="phbar"><div class="phfill" style="width:${pct}%;background:${ph.color}"></div></div><span class="phpct">${pct}%</span>`;
+    bars.appendChild(row);
+  });
+  const grid=document.getElementById("wkgrid");grid.innerHTML="";
+  plan.weeks.forEach(w=>{
+    const d=doneCnt(w.n),t=w.sessions.length,ph=getPhase(w.n),isCur=w.n===curWeek;
+    const chip=document.createElement("div");
+    chip.className="wchip"+(d===t?" full":d>0?" partial":"")+(isCur?" current":"");
+    chip.innerHTML=`<span class="cn">${w.n}</span><span style="font-size:9px;color:${ph?ph.color:"var(--green)"}">${d}/${t}</span>`;
+    chip.onclick=()=>{showSec("sec-week",document.querySelector('.nb[onclick*="sec-week"]'));curWeek=w.n;getPlanState(curPlanId)._w=w.n;save(appState);openId=null;renderWeek();};
+    grid.appendChild(chip);
+  });
+}
+
+// ═══ ALLURES ═══
+function renderAllures(){
+  const plan=getActivePlan();
+  const noEl=document.getElementById("no-plan-allures"),cEl=document.getElementById("allures-content");
+  if(!plan||!plan.paces){noEl.style.display="block";cEl.style.display="none";return;}
+  noEl.style.display="none";cEl.style.display="block";
+  const zonesEl=document.getElementById("allures-zones"),tipsEl=document.getElementById("allures-tips");
+  zonesEl.innerHTML="";tipsEl.innerHTML="";
+  if(plan.paces.zones){
+    const card=document.createElement("div");card.className="alcard";
+    card.innerHTML=`<div class="altitle">🎯 Zones de travail</div>`+plan.paces.zones.map(z=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid var(--border)"><div><div style="font-size:11px;color:var(--textdim)">${z.label}</div><div style="font-size:10px;color:var(--muted)">${z.desc||""}</div></div><div style="font-family:var(--fd);font-size:18px;color:var(--white)">${z.value}</div></div>`).join("");
+    zonesEl.appendChild(card);
+  }
+  if(plan.paces.tips){plan.paces.tips.forEach(t=>{const tip=document.createElement("div");tip.className="tip";tip.innerHTML=`<div class="tiphead"><span class="tipico">${t.icon||"💡"}</span><span class="tipttl">${t.title}</span></div><div class="tipbody">${t.body}</div>`;tipsEl.appendChild(tip);});}
+}
+
+// ═══ GPX ═══
+function parseGpx(xml){
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  const pts=Array.from(doc.querySelectorAll("trkpt"));if(!pts.length)throw new Error();
+  let dist=0,ele=0,pLat=null,pLon=null,pEle=null,t0=null,tN=null;
+  pts.forEach((pt,i)=>{
+    const lat=parseFloat(pt.getAttribute("lat")),lon=parseFloat(pt.getAttribute("lon"));
+    const eEl=pt.querySelector("ele"),tEl=pt.querySelector("time");
+    const e=eEl?parseFloat(eEl.textContent):null,t=tEl?new Date(tEl.textContent):null;
+    if(i===0&&t)t0=t;if(t)tN=t;
+    if(pLat!==null){const R=6371000,dLat=(lat-pLat)*Math.PI/180,dLon=(lon-pLon)*Math.PI/180,a=Math.sin(dLat/2)**2+Math.cos(pLat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)**2;dist+=R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
+    if(pEle!==null&&e!==null&&e-pEle>0)ele+=e-pEle;
+    pLat=lat;pLon=lon;pEle=e;
+  });
+  const nameEl=doc.querySelector("name")||doc.querySelector("trk > name");
+  return{name:nameEl?nameEl.textContent.trim():"Activité sans nom",dist:Math.round(dist),ele:Math.round(ele),time:t0&&tN?Math.round((tN-t0)/60000):0,date:t0?t0.toISOString().split("T")[0]:null};
+}
+function fmtDist(m){return m>=1000?(m/1000).toFixed(1)+" km":m+" m";}
+function fmtEle(m){return m?m+"m D+":"—";}
+function fmtTime(min){if(!min)return"—";const h=Math.floor(min/60),m=min%60;return h?h+"h"+(m?String(m).padStart(2,"0"):""):m+"min";}
+
+function guessSessionFromDate(actDate){
+  if(!actDate)return null;const plan=getActivePlan();if(!plan)return null;const rd=getRaceDate(plan);if(!rd)return null;
+  const raceMs=new Date(rd).getTime(),actMs=new Date(actDate).getTime(),planStart=raceMs-plan.weeks.length*7*86400000;
+  const wn=Math.ceil((actMs-planStart)/(7*86400000));
+  if(wn<1||wn>plan.weeks.length)return null;
+  const w=plan.weeks.find(x=>x.n===wn);if(!w)return null;
+  const s=w.sessions.find(x=>x.type!=="repos")||w.sessions[0];
+  return s?{week:wn,sessId:s.id}:null;
+}
+function handleGpxDrag(e,on){e.preventDefault();document.getElementById("gpx-drop").classList.toggle("drag",on);}
+function handleGpxDrop(e){e.preventDefault();document.getElementById("gpx-drop").classList.remove("drag");handleGpxFile(e.dataTransfer.files[0]);}
+function handleGpxFile(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const p=parseGpx(e.target.result);
+      const act={id:"act_"+Date.now(),name:p.name,dist:p.dist,ele:p.ele,time:p.time,date:p.date,link:null,feedback:null,openDet:true};
+      const g=guessSessionFromDate(act.date);if(g)act.link=g;
+      appState.activities.unshift(act);save(appState);renderActivities();
+      if(act.link&&getAiConfig())generateFeedback(act.id);
+    }catch{alert("Impossible de lire ce fichier GPX.");}
+  };
+  r.readAsText(file);
+  document.getElementById("gpx-input").value="";
+}
+
+function renderActivities(){
+  const list=document.getElementById("act-list");list.innerHTML="";
+  if(!appState.activities.length){list.innerHTML=`<div class="empty-state"><div class="empty-ico">🗺️</div><div class="empty-txt">Aucune activité pour l'instant.<br>Uploade ton premier fichier GPX !</div></div>`;return;}
+  const cfg=getAiConfig();
+  appState.activities.forEach(act=>{
+    const isLinked=!!act.link,card=document.createElement("div");card.className="act-card"+(isLinked?" linked":"");
+    let sIco="";
+    if(act.link){const plan=getActivePlan(),w=plan?plan.weeks.find(x=>x.n===act.link.week):null,s=w?w.sessions.find(x=>x.id===act.link.sessId):null;if(s)sIco=s.icon||"🏃";}
+    const fbH=act.feedback
+      ?`<div class="ai-box"><div class="ai-box-head"><span class="ai-box-ico">💬</span><span class="ai-box-ttl">L'avis du coach</span></div><div class="ai-box-body">${act.feedback}</div></div>`
+      :act.loadingFeedback?`<div class="ai-box"><div class="ai-loading"><span class="ai-spinner"></span>Analyse en cours...</div></div>`
+      :isLinked&&cfg?`<button onclick="event.stopPropagation();generateFeedback('${act.id}')" style="margin-top:8px;padding:7px 14px;border-radius:8px;background:var(--green2);border:1px solid var(--green);color:var(--white);font-size:11px;font-weight:600;cursor:pointer">🤖 Analyser cette séance</button>`
+      :isLinked?`<div style="font-size:11px;color:var(--textdim);margin-top:8px">Configure l'IA dans ⚙️ Réglages pour obtenir un feedback</div>`:"";
+    card.innerHTML=`<div class="act-head" onclick="toggleActDet('${act.id}')"><span class="act-ico">${sIco||"🏃"}</span><div class="act-info"><div class="act-name">${act.name}</div><div class="act-meta"><span>${fmtDist(act.dist)}</span><span>${fmtEle(act.ele)}</span><span>${fmtTime(act.time)}</span>${act.date?`<span style="color:var(--muted)">${new Date(act.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</span>`:""}</div></div><span class="act-badge ${isLinked?"linked":""}">${isLinked?"Liée":"Non liée"}</span><button class="act-del" onclick="event.stopPropagation();deleteActivity('${act.id}')">✕</button></div><div class="act-body ${act.openDet?"open":""}" id="actdet-${act.id}"><div class="act-metrics"><div class="act-m"><div class="act-mv">${fmtDist(act.dist)}</div><div class="act-ml">Distance</div></div><div class="act-m"><div class="act-mv">${fmtEle(act.ele)}</div><div class="act-ml">D+</div></div><div class="act-m"><div class="act-mv">${fmtTime(act.time)}</div><div class="act-ml">Temps</div></div></div><div style="font-size:10px;color:var(--textdim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Association séance</div><div class="link-row"><select class="link-sel" onchange="quickLink('${act.id}',this.value)"><option value="">— Non associée —</option>${buildSessionOptions(act.link)}</select></div>${fbH}</div>`;
+    list.appendChild(card);
+  });
+}
+function buildSessionOptions(cur){
+  const plan=getActivePlan();if(!plan)return"";
+  return plan.weeks.map(w=>w.sessions.filter(s=>s.type!=="repos").map(s=>{const val=w.n+"|"+s.id,sel=cur&&cur.week===w.n&&cur.sessId===s.id?"selected":"";return`<option value="${val}" ${sel}>S${w.n} — ${s.label}</option>`;}).join("")).join("");
+}
+function quickLink(actId,val){
+  const act=appState.activities.find(a=>a.id===actId);if(!act)return;
+  if(!val){act.link=null;act.feedback=null;}
+  else{const[week,sessId]=val.split("|");act.link={week:parseInt(week),sessId};act.feedback=null;if(getAiConfig())generateFeedback(actId);}
+  save(appState);renderActivities();renderWeek();
+}
+function toggleActDet(id){const act=appState.activities.find(a=>a.id===id);if(!act)return;act.openDet=!act.openDet;save(appState);renderActivities();}
+function deleteActivity(id){appState.activities=appState.activities.filter(a=>a.id!==id);save(appState);renderActivities();renderWeek();renderStats();}
+
+// ═══ AI FEEDBACK ═══
+async function generateFeedback(actId){
+  const cfg=getAiConfig();if(!cfg)return;
+  const act=appState.activities.find(a=>a.id===actId);if(!act||!act.link)return;
+  const plan=getActivePlan(),w=plan?plan.weeks.find(x=>x.n===act.link.week):null,sess=w?w.sessions.find(x=>x.id===act.link.sessId):null;if(!sess)return;
+  act.loadingFeedback=true;act.feedback=null;save(appState);renderActivities();
+  const typeLabel={ef:"EF (endurance fondamentale)",route:"Route / qualité",vttrail:"VTT",long:"Sortie longue trail",repos:"Repos"}[sess.type]||sess.type;
+  const phL=getPhase(act.link.week)?.label||"";
+  const prompt=`Tu es coach trail running. Analyse cette sortie et compare-la à la séance prévue. Réponds en français, tutoie l'athlète.\n\nACTIVITÉ : ${act.name} | ${fmtDist(act.dist)} | ${fmtEle(act.ele)} | ${fmtTime(act.time)} | ${act.date||"?"}\n\nSÉANCE PRÉVUE : S${act.link.week} - ${phL} | Type: ${typeLabel} | ${sess.label} | Durée: ${sess.dur||"?"} | Objectif: ${sess.why||""}\n\nFeedback court (4-6 lignes), actionnable, texte fluide sans liste ni titre. Termine par un conseil pour la suite.`;
+  try{act.feedback=await callAI(prompt)||"Réponse vide.";}
+  catch(err){act.feedback="❌ "+(err.message||"Erreur API");}
+  act.loadingFeedback=false;save(appState);renderActivities();renderWeek();
+}
+
+// ═══ STATS ═══
+function renderStats(){
+  const acts=appState.activities;
+  const tD=acts.reduce((a,x)=>a+x.dist,0),tE=acts.reduce((a,x)=>a+x.ele,0),tT=acts.reduce((a,x)=>a+x.time,0);
+  document.getElementById("stats-totals").innerHTML=`<div class="stat-card"><div class="stat-v">${(tD/1000).toFixed(0)}</div><div class="stat-l">km total</div></div><div class="stat-card"><div class="stat-v">${tE}</div><div class="stat-l">m D+ total</div></div><div class="stat-card"><div class="stat-v">${Math.round(tT/60*10)/10}</div><div class="stat-l">heures</div></div>`;
+  const plan=getActivePlan();
+  if(!plan){["chart-dist","chart-ele","chart-time"].forEach(id=>renderBarChart(id,[],[],  "#52c97a","S"));return;}
+  const wns=plan.weeks.map(w=>w.n),bw={};
+  wns.forEach(n=>bw[n]={dist:0,ele:0,time:0});
+  acts.forEach(a=>{if(a.link&&bw[a.link.week]!==undefined){bw[a.link.week].dist+=a.dist;bw[a.link.week].ele+=a.ele;bw[a.link.week].time+=a.time;}});
+  const dw=wns.filter(n=>bw[n].dist>0||bw[n].ele>0);
+  renderBarChart("chart-dist",dw,dw.map(n=>(bw[n].dist/1000).toFixed(1)),"#52c97a","S");
+  renderBarChart("chart-ele",dw,dw.map(n=>bw[n].ele),"#e07238","S");
+  renderBarChart("chart-time",dw,dw.map(n=>bw[n].time),"#5b9fd8","S");
+}
+function renderBarChart(id,labels,values,color,prefix){
+  const el=document.getElementById(id),nums=values.map(v=>parseFloat(v)||0);
+  if(!labels.length||nums.every(v=>v===0)){el.innerHTML=`<div class="no-data-chart">Upload des GPX et associe-les à des séances 📈</div>`;return;}
+  const si=labels.map((_,i)=>i).filter(i=>nums[i]>0),sl=si.map(i=>labels[i]),sn=si.map(i=>nums[i]),sm=Math.max(...sn,1);
+  el.innerHTML=sl.map((lbl,i)=>`<div class="bar-col"><div class="bar-val">${sn[i]}</div><div class="bar-fill" style="height:${Math.round(sn[i]/sm*70)}px;background:${color}44;border-top:2px solid ${color}"></div><div class="bar-lbl">${prefix}${lbl}</div></div>`).join("");
+}
+
+// ═══ NAV & MODALS ═══
+function openModal(id){document.getElementById(id).classList.add("open");}
+function closeModal(id){document.getElementById(id).classList.remove("open");const e=document.getElementById("import-err");if(e)e.style.display="none";}
+document.querySelectorAll(".modal-overlay").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModal(m.id);}));
+function showSec(id,btn){
+  document.querySelectorAll(".sec").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nb").forEach(b=>b.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  if(id==="sec-prog")renderProg();
+  if(id==="sec-act")renderActivities();
+  if(id==="sec-stats")renderStats();
+  if(id==="sec-allures")renderAllures();
+}
+
+// ═══ INIT ═══
+if(curPlanId){const ps=getPlanState(curPlanId);curWeek=ps._w||1;}
+renderPlanBar();updateCD();renderWeek();updateSettingsBtn();updateDrawerAiStatus();selectProvider("groq");
+setInterval(updateCD,60000);
+
+setTimeout(()=>{
+  const s=document.getElementById("splash");
+  s.classList.add("hide");
+  setTimeout(()=>{
+    s.remove();
+    if(!localStorage.getItem(ONB_DONE_KEY))openOnboarding();
+  },500);
+},1800);
+</script>
+</body>
+</html>
